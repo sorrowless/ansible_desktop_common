@@ -1,6 +1,6 @@
 # Cautiously export 'vim' as an editor - it will immediately break ^R and so on
 # keybindings in some cases.
-export EDITOR="vim"
+export EDITOR="nvim"
 export LANG=en_US.UTF-8
 export LC_ALL=${LANG}
 
@@ -69,7 +69,7 @@ fi
 # it MUST be in singlequotes. Otherwise, promptsubst will not be working
 # $(who_am_i) %{$fg[white]%}in%{$reset_color%} %{$fg_no_bold[cyan]%}%3~%{$reset_color%} $(gitbranch)
 PROMPT='
-%{$fg_no_bold[cyan]%}%3~%{$reset_color%} $(gitbranch) $(pyvenv)
+%{$fg_no_bold[cyan]%}%3~%{$reset_color%} $(gitbranch)${vcs_info_msg_0_} $(pyvenv)
 $(red_green) '
 
 del-prompt-on-enter() {
@@ -77,7 +77,7 @@ del-prompt-on-enter() {
 $(red_green) '
   zle reset-prompt
   PROMPT='
-%{$fg_no_bold[cyan]%}%3~%{$reset_color%} $(gitbranch) $(pyvenv)
+%{$fg_no_bold[cyan]%}%3~%{$reset_color%} $(gitbranch)${vcs_info_msg_0_} $(pyvenv)
 $(red_green) '
   zle accept-line
 }
