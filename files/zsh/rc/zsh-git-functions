@@ -1,0 +1,49 @@
+autoload -Uz vcs_info
+
+zstyle ':vcs_info:*' check-for-changes true
+#zstyle ':vcs_info:*' stagedstr '%{%F{green}%B%}●%{%b%f%}'
+#zstyle ':vcs_info:*' unstagedstr '%{%F{red}%B%}●%{%b%f%}'
+zstyle ':vcs_info:*' actionformats '%a%m'
+zstyle ':vcs_info:*' formats '%m'
+#zstyle ':vcs_info:*' actionformats '[%a]%c%u'
+#zstyle ':vcs_info:*' formats '%c%u'
+#function precmd() { vcs_info }
+
+zstyle ':vcs_info:git*+set-message:*' hooks git-check
+
++vi-git-check() {
+ if [[ $(git rev-parse --is-inside-work-tree 2> /dev/null) == 'true' ]]; then
+  UNPUSHED=$(git log --oneline @{u}.. 2> /dev/null | wc -l | tr -d ' ')
+  if [[ -n $UNPUSHED ]] && [[ $UNPUSHED != '0' ]]; then
+   hook_com[misc]+=$(echo " ⇡$UNPUSHED")
+  fi
+  UNPULLED=$(git log --oneline ..@{u} 2> /dev/null | wc -l | tr -d ' ')
+  if [[ -n $UNPULLED ]] && [[ $UNPULLED != '0' ]]; then
+   hook_com[misc]+=$(echo " ⇣$UNPULLED")
+  fi
+
+  GIT_STATUS=$(git status --porcelain)
+  # Staged files
+  STAGED=$(echo $GIT_STATUS | grep -v '??' | grep -v "^ " | grep -v "^$" | wc -l | tr -d ' ')
+  if [[ -n $STAGED ]] && [[ $STAGED != '0' ]]; then
+   hook_com[misc]+=" +$STAGED"
+  fi
+  # Unstaged files
+  UNSTAGED=$(echo $GIT_STATUS | grep -v '??' | grep "^ " | wc -l | tr -d ' ')
+  if [[ -n $UNSTAGED ]] && [[ $UNSTAGED != '0' ]]; then
+   hook_com[misc]+=" !$UNSTAGED"
+  fi
+  # Untracked files
+  UNTRACKED=$(echo $GIT_STATUS | grep '??' | wc -l | tr -d ' ')
+  if [[ -n $UNTRACKED ]] && [[ $UNTRACKED != '0' ]]; then
+   hook_com[misc]+=" ?$UNTRACKED"
+  fi
+ fi
+}
+
+precmd() {
+  psvar=()
+
+  vcs_info
+  [[ -n $vcs_info_msg_0_ ]] && print -v 'psvar[1]' -Pr -- "$vcs_info_msg_0_"
+}

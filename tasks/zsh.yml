@@ -40,6 +40,9 @@
 - name: Copy zsh configuration for git
   copy: src=zsh/rc/zsh-git dest=~/.rc/
 
+- name: Copy zsh configuration for git functions
+  copy: src=zsh/rc/zsh-git-functions dest=~/.rc/
+
 - name: Copy zsh configuration for bitwarden
   copy: src=zsh/rc/zsh-bitwarden dest=~/.rc/
 
