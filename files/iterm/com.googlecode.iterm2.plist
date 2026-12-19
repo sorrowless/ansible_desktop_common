@@ -2028,6 +2028,19 @@
 			</array>
 			<key>Keyboard Map</key>
 			<dict>
+				<key>0x439-0x100000-0xf-0x1</key>
+				<dict>
+					<key>Action</key>
+					<integer>11</integer>
+					<key>Apply Mode</key>
+					<integer>0</integer>
+					<key>Escaping</key>
+					<integer>2</integer>
+					<key>Text</key>
+					<string>0x12</string>
+					<key>Version</key>
+					<integer>2</integer>
+				</dict>
 				<key>0x61-0x100000-0x0-0x1</key>
 				<dict>
 					<key>Action</key>
@@ -2064,6 +2077,19 @@
 					<integer>2</integer>
 					<key>Text</key>
 					<string>0x1b 0x5b 0x43</string>
+					<key>Version</key>
+					<integer>2</integer>
+				</dict>
+				<key>0x72-0x100000-0xf-0x1</key>
+				<dict>
+					<key>Action</key>
+					<integer>11</integer>
+					<key>Apply Mode</key>
+					<integer>0</integer>
+					<key>Escaping</key>
+					<integer>2</integer>
+					<key>Text</key>
+					<string>0x12</string>
 					<key>Version</key>
 					<integer>2</integer>
 				</dict>
