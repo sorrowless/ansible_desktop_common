@@ -40,6 +40,11 @@
 
 - import_tasks: packages.yml
 
+# macOS terminal preferences
+- import_tasks: iterm.yml
+  tags: iterm
+  when: ansible_os_family == 'Darwin'
+
 # X11-related tasks
 - import_tasks: x11/konsole.yml
   tags: ['x11', 'terminal', 'konsole']

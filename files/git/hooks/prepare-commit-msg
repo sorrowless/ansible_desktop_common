@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+exec bash "${HOOK_DIR}/ai-commit-msg.sh" "$@"

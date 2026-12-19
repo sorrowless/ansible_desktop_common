@@ -11,3 +11,14 @@
   package:
     name: tig
     state: latest
+
+- name: Ensure git hooks directory
+  file:
+    state: directory
+    path: "{{ git_hooks_path }}"
+
+- name: Copy git hooks
+  copy: src=git/hooks/{{ item }} dest="{{ git_hooks_path }}/{{ item }}" mode=0755
+  loop:
+    - prepare-commit-msg
+    - ai-commit-msg.sh

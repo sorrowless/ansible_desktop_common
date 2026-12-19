@@ -68,5 +68,6 @@
 
 - name: Update cache
   command: fc-cache
-  when: font.changed
-  when: ansible_os_family != 'Darwin'
+  when:
+    - font.changed
+    - ansible_os_family != 'Darwin'

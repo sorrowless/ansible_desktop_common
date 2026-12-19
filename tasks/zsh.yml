@@ -16,6 +16,11 @@
     state: directory
     path: ~/.rc
 
+- name: Install zinit plugin manager
+  git:
+    repo: https://github.com/zdharma-continuum/zinit
+    dest: ~/.zinit
+
 - name: Copy .zshrc to user profile
   copy: src=zsh/.zshrc dest=~/.zshrc
 
@@ -51,3 +56,6 @@
 
 - name: Copy zsh configuration for pyenv
   copy: src=zsh/rc/zsh-pyenv dest=~/.rc/
+
+- name: Copy zsh interactive cd completion
+  copy: src=zsh/rc/zsh-interactive-cd.plugin.zsh dest=~/.rc/

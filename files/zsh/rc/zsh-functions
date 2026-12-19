@@ -23,7 +23,11 @@ function pyvenv {
     # find current git branch
     local ret="$(echo $PYENV_VERSION)"
     # and test that it is not null. If not null - then print it.
-    [ $PYENV_VERSION ] && echo "%{$reset_color%}[%{$fg[blue]%}$PYENV_VERSION%{$reset_color%}]"
+    if [ $PYENV_VERSION ]; then
+      echo "%{$reset_color%}[%{$fg[blue]%}$PYENV_VERSION%{$reset_color%}]"
+    elif [ $VIRTUAL_ENV ]; then
+      echo "%{$reset_color%}[%{$fg[blue]%}venv%{$reset_color%}]"
+    fi
 }
 
 #### SSH-related funcs ####
@@ -34,47 +38,13 @@ function pyvenv {
 # opened second shell), get the data from file with previously written socket
 # info.
 ensure-ssh-keys() {
-  SSH_INFO_DIR="/tmp/$USER/.ssh_data"
-  SSH_AGENT_FILE="${SSH_INFO_DIR}/ssh_agent_last_data"
-
-  if [[ ! -f ${SSH_AGENT_FILE} ]]; then
-    # In case there is no ssh-agent socket file, it means we can freely kill
-    # all ssh-agent instances, run new one and then export its data to such
-    # a file
-    if [ "${PLATFORM}" != "Darwin" ]; then
-      CHMOD_CMD='chmod'
-    else
-      CHMOD_CMD='gchmod'
-    fi
-    killall ssh-agent
-    echo "ssh-agent not running, prepare to run it"
-    echo "ensure ssh-agent data directory"
-    mkdir -p ${SSH_INFO_DIR}
-    $CHMOD_CMD 700 ${SSH_INFO_DIR}
-    echo "run ssh-agent"
-    ssh-agent > ${SSH_AGENT_FILE}
-    $CHMOD_CMD 600 ${SSH_AGENT_FILE}
-    echo "successfully ran ssh-agent"
-    for key in ${HOME}/.ssh/id_*; do
-      if egrep -q PRIVATE "$key"; then
-        ssh-add "$key"
-      fi
+  # macOS runs ssh-agent via launchd and keeps passphrases in the keychain,
+  # so the old /tmp socket-file dance is not needed — just make sure the
+  # keys are loaded.
+  if ! ssh-add -l >/dev/null 2>&1; then
+    for key in "$HOME"/.ssh/id_*; do
+      [[ -f "$key" ]] && ssh-add --apple-use-keychain "$key" >/dev/null 2>&1
     done
-    echo "successfully add all found keys"
-  fi
-
-  # There are cases when you have ssh-agent file but still do not have socket
-  # info exported (for example, when you opening second shell)
-  if [[ ! "$SSH_AUTH_SOCK" ]]; then
-    echo "ssh auth sock info not exported, trying to export"
-    eval "$(<${SSH_AGENT_FILE})"
-    echo "ssh-agent sock info exported to ENV variables"
-  fi
-
-  # If there is no keys in ssh-add, just add them - we always have some :)
-  if ! ssh-add -l >/dev/null; then
-    ssh-add -t 14h
-    echo "Keys were added to an agent for 14 hours"
   fi
 }
 
@@ -84,7 +54,7 @@ ssh() {
     /usr/bin/ssh $@
   else
     filter=${1:-"."}
-    target=$(egrep -o "Host (\b.+\b)" $HOME/.ssh/config | awk '{print $2}' | grep $filter | fzf -e --preview 'shost {}')
+    target=$(grep -Eo "Host (\b.+\b)" $HOME/.ssh/config | awk '{print $2}' | grep $filter | fzf -e --preview 'shost {}')
     if [[ -n $target ]]; then
       echo "Remoting into: $target"
       ssh $target

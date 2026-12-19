@@ -13,6 +13,11 @@ zstyle ':vcs_info:git*+set-message:*' hooks git-check
 
 +vi-git-check() {
  if [[ $(git rev-parse --is-inside-work-tree 2> /dev/null) == 'true' ]]; then
+  # Branch is rendered here (PROMPT no longer calls $(gitbranch) separately),
+  # so the whole git info comes from a single vcs_info pass
+  if [[ -n ${hook_com[branch]} ]]; then
+    hook_com[misc]+="%F{red}[${hook_com[branch]}]%f"
+  fi
   UNPUSHED=$(git log --oneline @{u}.. 2> /dev/null | wc -l | tr -d ' ')
   if [[ -n $UNPUSHED ]] && [[ $UNPUSHED != '0' ]]; then
    hook_com[misc]+=$(echo " ⇡$UNPUSHED")

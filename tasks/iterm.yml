@@ -1,0 +1,8 @@
+---
+- name: Ensure user Library preferences directory
+  file:
+    state: directory
+    path: ~/Library/Preferences
+
+- name: Copy iTerm2 preferences (curated, with Russian keybindings)
+  copy: src=iterm/com.googlecode.iterm2.plist dest=~/Library/Preferences/com.googlecode.iterm2.plist mode=0600

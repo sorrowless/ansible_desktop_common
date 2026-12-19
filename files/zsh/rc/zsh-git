@@ -20,7 +20,7 @@ gl() {
     --all \
     --pretty=format:'%C(auto)%h%d %<|(95,trunc)%s %<|(115,trunc)%Cgreen%cr %Cblue%<|(150,trunc)%ae' | fzf \
       --height 100% \
-      --preview 'echo {} | cut -d" " -f1 | xargs git show | bat --color=always -p' \
+      --preview 'echo {} | cut -d" " -f1 | xargs git show' \
       --preview-window=up,70% | cut -d" " -f1)
   if [[ -n ${COMMIT_HASH} ]]; then
     echo ${COMMIT_HASH} | pbcopy
@@ -56,9 +56,9 @@ checkout-all-branches() {
         echo "Local branch for $i exists"
       else
         echo "Will checkout to branch $i"
-        git co $i
+        git checkout $i
         if [[ $(git rev-parse --abbrev-ref HEAD) == "HEAD" ]]; then
-          git co -b $(echo $i | sed -n -e "s:^${1}/::p")
+          git checkout -b $(echo $i | sed -n -e "s:^${1}/::p")
         fi
       fi
     fi

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Fuzzy tmux session switcher, invoked from the tmux popup (prefix + f).
+set -uo pipefail
+
+session="$(tmux list-sessions -F '#{session_name}' 2>/dev/null |
+  fzf --height 40% --reverse --border --prompt='session> ')" || true
+
+if [ -n "${session:-}" ]; then
+  tmux switch-client -t "$session"
+fi

@@ -1,8 +1,11 @@
 [core]
-  editor = vim
+  editor = nvim
   pager = delta
   ignorecase = true
-  hooksPath = /Users/sbog/Development/other/git_hooks
+  hooksPath = {{ git_hooks_path }}
+  packedGitLimit = 2048m
+  packedGitWindowSize = 2048m
+	compression = 0
 [alias]
   unstage = reset HEAD --
   last = log -1 HEAD
@@ -30,14 +33,14 @@
   pr = "!f() { git fetch $1 pull/$2/head:pull_$2; git co pull_$2; }; f"
 [merge]
   conflictstyle = diff3
-  tool = vimdiff
+  tool = nvimdiff
   prompt = false
 [mergetool]
   keepBackup = false
-[mergetool "vimdiff"]
+[mergetool "nvimdiff"]
   layout = "(LOCAL,BASE,REMOTE)/MERGED"
-[mergetool "vim_mergetool"]
-  cmd = vim -f -c "MergetoolStart" "$MERGED" "$BASE" "$LOCAL" "$REMOTE"
+[mergetool "nvim_mergetool"]
+  cmd = nvim -f -c "MergetoolStart" "$MERGED" "$BASE" "$LOCAL" "$REMOTE"
   trustExitCode = true
   prompt = false
 [color "branch"]
@@ -55,7 +58,7 @@
 [gitreview]
   username = {{ git_username }}
 [gpg]
-  program = /usr/local/bin/gpg
+  program = gpg
 [commit]
   gpgSign = true
 [tag]
@@ -69,3 +72,5 @@
   diffFilter = delta --color-only
 [delta]
   line-numbers = true
+[http]
+	postBuffer = 157286400

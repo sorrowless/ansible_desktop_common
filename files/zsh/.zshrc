@@ -4,85 +4,42 @@ export EDITOR="nvim"
 export LANG=en_US.UTF-8
 export LC_ALL=${LANG}
 
-# Use zgen (https://github.com/tarjoilija/zgen.git) to manage plugins for zsh.
-# We try to automatically download it if it doesn't exists and also will auto
-# apply it for current shell
-#
-# Export needed variables
-ZGEN_GHUB='https://github.com/tarjoilija/zgen.git'
-ZGEN_HOME="${HOME}/.zgen"
-ZGEN_FILE="${ZGEN_HOME}/zgen.zsh"
-RC=1
-#
-# Check if zgen directory exists, if not - install zgen
-if [ ! -d "${ZGEN_HOME}" ]; then
-  echo "zgen plugins manager directory ${ZGEN_HOME} not found, try to install zgen"
-  type git 1>/dev/null 2>&1
-  RC=$?
-  if [ "$RC" -ne 0 ]; then
-    echo "cannot find git, skip installing zgen"
-  else
-    git clone ${ZGEN_GHUB} ${ZGEN_HOME}
-    RC=$?
-    if [ "$RC" -ne 0 ]; then
-      echo "cannot clone zgen repository from ${ZGEN_GHUB}, skip installing zgen"
-    fi
-  fi
-else
-  RC=0
-fi
-if [ -f "${ZGEN_FILE}" ] && [ "$RC" -eq 0 ]; then
-  #
-  # Load zgen
-  source "${HOME}/.zgen/zgen.zsh"
-  # If the init scipt doesn't exist
-  if ! zgen saved; then
-    # Plugins list here
-    # Notifications in system ui when command is done
-    zgen load marzocchi/zsh-notify
-    # To differ commands from arguments by show them in different colors
-    zgen load zsh-users/zsh-syntax-highlighting
-    # Commands completions
-    zgen load sorrowless/zsh-completions
-    # Show suggestions in the same line while typing
-    zgen load zsh-users/zsh-autosuggestions
-    zgen oh-my-zsh
-    # Alt+C to fast cd to directories
-    zgen oh-my-zsh plugins/fzf
-    zgen oh-my-zsh plugins/zsh-interactive-cd
-    # Generate the init script from plugins above
-    zgen save
-  fi
-  # Settings for zsh-notify plugin
-  zstyle ':notify:*' error-title "Failed in #{time_elapsed}"
-  zstyle ':notify:*' success-title "Success in #{time_elapsed}"
-  zstyle ':notify:*' command-complete-timeout 5
-  zstyle ':notify:*' enable-on-ssh yes
-  # End settings for zsh-notify plugin
-else
-  echo "zgen plugins manager main file ${ZGEN_FILE} doesn't exists, skip plugins initialization"
-fi
-# End zgen plugins manager initialization
-#plugins=(fzf)
+# Plugin manager: zinit (https://github.com/zdharma-continuum/zinit)
+source "$HOME/.zinit/zinit.zsh"
 
-# For code of used in prompt functions, look at ~/.rc/zsh-functions file.
-# it MUST be in singlequotes. Otherwise, promptsubst will not be working
-# $(who_am_i) %{$fg[white]%}in%{$reset_color%} %{$fg_no_bold[cyan]%}%3~%{$reset_color%} $(gitbranch)
-PROMPT='
-%{$fg_no_bold[cyan]%}%3~%{$reset_color%} $(gitbranch)${vcs_info_msg_0_} $(pyvenv)
+# Notifications in system UI when a command is done
+zinit light marzocchi/zsh-notify
+# Show suggestions in the same line while typing
+zinit light zsh-users/zsh-autosuggestions
+# Extra command completions (only adds to fpath, compinit runs later in ~/.rc)
+zinit light zsh-users/zsh-completions
+
+# Settings for zsh-notify plugin
+zstyle ':notify:*' error-title "Failed in #{time_elapsed}"
+zstyle ':notify:*' success-title "Success in #{time_elapsed}"
+zstyle ':notify:*' command-complete-timeout 5
+zstyle ':notify:*' enable-on-ssh yes
+
+# Prompt: cwd + git (branch, ⇡/⇣ and dirty markers — all computed by
+# vcs_info in ~/.rc/zsh-git-functions) + python environment.
+# It MUST be in singlequotes. Otherwise, promptsubst will not be working
+_PROMPT_FULL='
+%{$fg_no_bold[cyan]%}%3~%{$reset_color%} ${vcs_info_msg_0_} $(pyvenv)
 $(red_green) '
+_PROMPT_MIN='
+$(red_green) '
+PROMPT="$_PROMPT_FULL"
 
+# On Enter, temporarily simplify the prompt (clean scrollback), then
+# execute the line. Both variants live in one place.
 del-prompt-on-enter() {
-  PROMPT='
-$(red_green) '
+  PROMPT="$_PROMPT_MIN"
   zle reset-prompt
-  PROMPT='
-%{$fg_no_bold[cyan]%}%3~%{$reset_color%} $(gitbranch)${vcs_info_msg_0_} $(pyvenv)
-$(red_green) '
+  PROMPT="$_PROMPT_FULL"
   zle accept-line
 }
 
-# set right prompt side
+# Show the vi-mode indicator in the right prompt
 function zle-line-init zle-keymap-select {
     VIM_PROMPT="%{$fg_bold[yellow]%} [% NORMAL]% %{$reset_color%}"
     RPS1="${${KEYMAP/vicmd/$VIM_PROMPT}/(main|)/}"
@@ -90,21 +47,26 @@ function zle-line-init zle-keymap-select {
 }
 
 # To avoid getting this rc file bigger, just get settings from other files
-for FILE in ~/.rc/* ; do
-  source $FILE
+for FILE in "$HOME"/.rc/* ; do
+  source "$FILE"
 done
 
-#switch-term-based-on-time
+# fzf shell integration: ^R history, ^T files, Alt-C cd, ** completion.
+# Loaded after ~/.rc so it owns ^R; its ^I widget chains onto the Tab
+# handler from zsh-interactive-cd instead of replacing it.
+source <(fzf --zsh)
 
-# added by travis gem
-[ ! -s /Users/sbog/.travis/travis.sh ] || source /Users/sbog/.travis/travis.sh
+# yandex-cloud CLI: PATH eagerly, completions lazily (the file is 3.7 MB
+# and used rarely)
+[ -f "$HOME/yandex-cloud/path.bash.inc" ] && source "$HOME/yandex-cloud/path.bash.inc"
+yc() {
+  unfunction yc
+  [ -f "$HOME/yandex-cloud/completion.zsh.inc" ] && source "$HOME/yandex-cloud/completion.zsh.inc"
+  yc "$@"
+}
 
-code () { VSCODE_CWD="$PWD" open -n -b "com.microsoft.VSCode" --args $* ;}
+code () { VSCODE_CWD="$PWD" open -n -b "com.microsoft.VSCode" --args "$@" ; }
 export PATH="/opt/homebrew/opt/mysql-client/bin:$PATH"
 
-# The next line updates PATH for CLI.
-if [ -f '/Users/sbog/yandex-cloud/path.bash.inc' ]; then source '/Users/sbog/yandex-cloud/path.bash.inc'; fi
-
-# The next line enables shell command completion for yc.
-if [ -f '/Users/sbog/yandex-cloud/completion.zsh.inc' ]; then source '/Users/sbog/yandex-cloud/completion.zsh.inc'; fi
-
+# Syntax highlighting must be loaded last
+zinit light zsh-users/zsh-syntax-highlighting

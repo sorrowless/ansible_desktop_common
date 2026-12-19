@@ -11,15 +11,8 @@ alias chmod="chmod -c"
 alias chown="chown -c"
 alias du='du -hc'
 alias df='df -h'
-alias svim='sudo vim'
+alias svim='sudo nvim'
 alias scat='openssl x509 -text -noout -in'
-alias s='systemctl'
-alias sl='systemctl list-units'
-alias ipsave='sudo iptables-save'
-alias iptables-flush="sudo bash -lc 'iptables -F && iptables -X && iptables -t nat -F && iptables -t nat -X && iptables -t mangle -F && iptables -t mangle -X && iptables -t raw -F && iptables -t raw -X && iptables -t security -F && iptables -t security -X && iptables -P INPUT ACCEPT && iptables -P FORWARD ACCEPT && iptables -P OUTPUT ACCEPT'"
-alias c='gcalcli'
-alias ce='gcalcli agenda'
-alias clouds='yq r ~/.config/openstack/clouds.yaml -j | jq '\''.clouds|keys[] as $k | "\($k): \(.[$k] | .auth.auth_url )"'\'' | sort'
 if command -v colordiff > /dev/null 2>&1; then
     alias diff="colordiff -Nar"
     alias diffy="colordiff -Nar -y --suppress-common-lines"
@@ -28,13 +21,19 @@ else
     alias diffy="diff -Nar -y --suppress-common-lines"
 fi
 alias grep='grep --colour=auto'
-alias egrep='egrep --colour=auto'
-alias clip='fc -e - 2>/dev/null | xsel -i -b'
+alias egrep='grep -E --color=auto'
+alias clip='fc -e - 2>/dev/null | pbcopy'
 alias speedtest="curl -s -w 'Testing Website Response Time for: %{url_effective}\n\nLookup Time:\t\t%{time_namelookup}\nConnect Time:\t\t%{time_connect}\nPre-transfer Time:\t%{time_pretransfer}\nStart-transfer Time:\t%{time_starttransfer}\n\nTotal Time:\t\t%{time_total}\n' -o /dev/null"
 alias gri='f() { grep -ri $1 ./ };f'
 alias pcat='f() { cat $1 | pbcopy };f'
 alias host_location='f() { curl https://ipvigilante.com/$1 2>/dev/null | jq -c "[ .data.ipv4, .data.continent_name, .data.country_name, if .data.city_name then .data.city_name else \"Unknown City\" end ]" };f'
 alias shost_location='f() { shost -j $1 | jq -r ".[].hostname" | xargs -I {} curl https://ipvigilante.com/{} 2>/dev/null | jq -c "[ .data.ipv4, .data.continent_name, .data.country_name, if .data.city_name then .data.city_name else \"Unknown City\" end ]" };f'
+
+# Google calendar
+if command -v gcalcli > /dev/null 2>&1; then
+  alias c='gcalcli'
+  alias ce='gcalcli agenda'
+fi
 
 # Translation aliases
 alias enru='trans en:ru -b'
@@ -51,32 +50,37 @@ autotranslate() {
 }
 alias tran=autotranslate
 
-# Docker aliases
-alias dps='sudo docker ps'
-alias dpsa='sudo docker ps --all'
-alias dips='sudo docker images'
+# Docker aliases (Docker Desktop socket is user-owned, no sudo needed)
+alias dps='docker ps'
+alias dpsa='docker ps --all'
+alias dips='docker images'
 
 # Ansible aliases
 alias aved='ansible-vault edit'
 alias avdec='ansible-vault decrypt'
 alias avenc='ansible-vault encrypt'
 alias apl='ansible-playbook'
-# alias for easy decrypt inline-vault vars. Use like
-# unvault secrets.yaml globals.snow_ttl_export_account.username
-alias unvault='f() { yq read $1 $2 | ansible-vault decrypt };f'
 
-# Fzf aliases
+# yq v4 syntax (v3's `yq r`/`yq read` are gone); skip if yq is absent
+if command -v yq > /dev/null 2>&1; then
+  # Use like: unvault secrets.yaml globals.snow_ttl_export_account.username
+  alias unvault='f() { yq eval "$2" "$1" | ansible-vault decrypt };f'
+  alias clouds='yq eval -o=json "." ~/.config/openstack/clouds.yaml | jq '\''.clouds|keys[] as $k | "\($k): \(.[$k] | .auth.auth_url )"'\'' | sort'
+fi
+
+# fzf: options via env, not an alias — an alias breaks fzf's own widgets
+export FZF_DEFAULT_OPTS="--height 70% --border"
 fkill() {
   local pid
-  pid=$(ps -ef | sed 1d | /usr/bin/fzf -m | awk '{print $2}')
+  pid=$(ps -ef | sed 1d | fzf -m | awk '{print $2}')
 
   if [ "x$pid" != "x" ]
   then
     echo $pid | xargs kill -${1:-9}
   fi
 }
-alias fzf='fzf --height 70% --border --preview "head -100 {}"'
-alias vif='vim $(fzf)'
+alias fk='fkill'
+alias vif='nvim $(fzf)'
 
 PLATFORM=`uname`
 if [ "${PLATFORM}" != "Darwin" ]; then
@@ -91,29 +95,39 @@ if [ "${PLATFORM}" != "Darwin" ]; then
   alias ip='ip -4 -o'
   alias rl='f() { readlink -f $1 | pbcopy };f'
   alias open='xdg-open "$(fzf)" 2>/dev/null'
+  # Linux-only helpers
+  alias s='systemctl'
+  alias sl='systemctl list-units'
+  alias ipsave='sudo iptables-save'
+  alias iptables-flush="sudo bash -lc 'iptables -F && iptables -X && iptables -t nat -F && iptables -t nat -X && iptables -t mangle -F && iptables -t mangle -X && iptables -t raw -F && iptables -t raw -X && iptables -t security -F && iptables -t security -X && iptables -P INPUT ACCEPT && iptables -P FORWARD ACCEPT && iptables -P OUTPUT ACCEPT'"
 else
-  #if command -v eza 1>/dev/null 2>&1; then
-  #  alias ls='eza --group-directories-first --octal-permissions --no-permissions -g --git --time-style long-iso --color-scale'
-  #elif command -v exa 1>/dev/null 2>&1; then
-  #  alias ls='exa --group-directories-first --octal-permissions --no-permissions -g --git --time-style long-iso --color-scale'
-  #else
-  #  echo "exa and eza commands were not found. Standard ls is used"
-  #  alias ls='gls -h --group-directories-first --color=auto'
-  #fi
-  alias ls='gls -h --group-directories-first --color=auto'
+  if command -v eza 1>/dev/null 2>&1; then
+    alias ls='eza --group-directories-first --octal-permissions --no-permissions -g --git --time-style long-iso --color-scale'
+  elif command -v gls 1>/dev/null 2>&1; then
+    alias ls='gls -h --group-directories-first --color=auto'
+  else
+    alias ls='ls -G'
+  fi
   alias rl='f() { greadlink -f $1 | pbcopy };f'
   alias open='open "$(fzf)" 2>/dev/null'
 fi
-alias feh='feh -x -F -Y'
+if command -v feh > /dev/null 2>&1; then
+  alias feh='feh -x -F -Y'
+fi
 alias less='less -S'
 # you know, that's funny ;)
 alias fuck='sudo $(fc -ln -1)'
 alias wttr='curl http://wttr.in/'
-alias ac='asciinema'
-alias fk='fkill'
-alias kcal='khal calendar'
-alias cn='khal new --alarms 5m'
-alias vd='vdirsyncer'
+if command -v asciinema > /dev/null 2>&1; then
+  alias ac='asciinema'
+fi
+if command -v khal > /dev/null 2>&1; then
+  alias kcal='khal calendar'
+  alias cn='khal new --alarms 5m'
+fi
+if command -v vdirsyncer > /dev/null 2>&1; then
+  alias vd='vdirsyncer'
+fi
 
 getpass() {
   LEN="$1"
@@ -124,7 +138,6 @@ getpass() {
   if [[ -z "$2" ]]; then
     NUM=1
   fi
-  #pwgen -r"\"'!@#$%&*()<>/|{}[]\\\`:;=,~-_" -y -s "$LEN" "$NUM"
   pwgen -s "$LEN" "$NUM"
 }
 

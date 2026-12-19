@@ -13,3 +13,7 @@ login_cursor_theme: "ComixCursors-White"
 
 # Zsh vars
 zsh_enabled: true
+
+# Git vars
+# Directory for global git hooks (core.hooksPath)
+git_hooks_path: /Users/sbog/Development/other/git_hooks

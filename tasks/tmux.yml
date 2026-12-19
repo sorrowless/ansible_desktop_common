@@ -6,3 +6,11 @@
 
 - name: Copy .tmux.conf to user home directory
   copy: src=tmux/.tmux.conf dest=~/.tmux.conf
+
+- name: Ensure scripts directory
+  file:
+    state: directory
+    path: ~/.scripts
+
+- name: Copy tmux session switcher script
+  copy: src=dotcommon/tmux-session-fzf dest=~/.scripts/tmux-session-fzf mode=0755
