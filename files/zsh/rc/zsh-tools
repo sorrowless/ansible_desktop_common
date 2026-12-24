@@ -14,3 +14,22 @@ if command -v vivid 1>/dev/null 2>&1; then
 else
   echo "Seems you do not have 'vivid' command installed, using standard LS_COLORS"
 fi
+
+# Re-init zsh in the current shell and in every idle zsh pane of tmux:
+# one keystroke refreshes all panes without reopening them. `exec zsh`
+# replaces the shell process in place, so cwd and exported env survive
+# while shell-local state (aliases, hooks, functions) is rebuilt from
+# dotfiles. Panes running vim/ssh/sleep keep their process and re-init
+# later, whenever their shell comes back.
+reload-zsh() {
+  if [[ -z $TMUX ]]; then
+    exec zsh
+  fi
+  local target
+  for target in "${(@f)$(tmux list-panes -a \
+    -F '#{session_name}:#{window_index}.#{pane_index} #{pane_current_command}' \
+    | grep -E ' zsh$' | cut -d' ' -f1)}"; do
+    tmux send-keys -t "$target" 'exec zsh' Enter
+  done
+}
+alias rc='reload-zsh'
